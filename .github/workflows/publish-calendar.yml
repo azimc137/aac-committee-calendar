@@ -35,16 +35,13 @@ jobs:
       - name: Convert public events to iCalendar
         run: python build_calendar.py
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5      
+        uses: actions/configure-pages@v5
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./site
 
       - name: Wait for GitHub artifact availability
-        run: sleep 30
-
-      - name: Allow uploaded artifact to become available
         run: sleep 30
 
       - name: Publish to GitHub Pages
