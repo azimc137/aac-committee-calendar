@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -44,6 +44,19 @@ jobs:
       - name: Wait for GitHub artifact availability
         run: sleep 30
 
+      - name: Allow uploaded artifact to become available
+        run: sleep 30
+
       - name: Publish to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Pause before retrying a failed deployment
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+
+      - name: Retry GitHub Pages deployment
+        if: steps.deployment.outcome == 'failure'
+        id: deployment_retry
         uses: actions/deploy-pages@v4
