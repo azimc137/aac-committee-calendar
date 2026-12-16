@@ -24,7 +24,9 @@ COMMITTEES = {
     'International': ('international','International Scouting Committee Meeting'),
     'Radio': ('radio', 'jota', 'joti', 'jamboree on the air'),
     'RATA / Shooting Sports': ('rata', 'shooting sports', 'shooting sport', 'range and target', 'RATA committee meeting'),
-    'Cub Scout Day Camp': ('Cub Scout Day Camp Planning Committee Meeting', 'CSDC', 'Cub Scout Day Camp')
+    'Cub Scout Day Camp': ('Cub Scout Day Camp Planning Committee Meeting', 'CSDC', 'Cub Scout Day Camp'),
+    'CWC': ('cwc', 'councilwide campout', 'council wide campout'),
+    'High Adventure': ('high adventure', 'high-adventure'),
 }
 MEETING_TERMS = ('committee', 'meeting', 'meetings', 'planning session', 'planning call',
                  'workgroup', 'working group', 'staff call', 'staff meeting', 'roundtable')
@@ -41,10 +43,22 @@ def contains(text, word):
 
 def classify(title):
     t = norm(title)
-    if not any(contains(t, x) for x in MEETING_TERMS):
-        return None
+    # 'Committee' in a title alone is not proof that the event is a meeting.
+    # E.g. "Peace Light Ceremony - International Committee" is a program event.
+    has_meeting_word = any(
+        contains(t, x) for x in MEETING_TERMS if x != 'committee'
+    )
     for label, aliases in COMMITTEES.items():
-        if any(contains(t, a) for a in aliases):
+        matching_alias = any(contains(t, a) for a in aliases)
+        if not matching_alias:
+            continue
+        # Also recognize a bare "Fishing Committee" / "CWC Committee" entry.
+        # Don't treat unrelated events ending in "- Fishing Committee" as meetings.
+        bare_committee = any(
+            t == norm(a) + ' committee' or t == norm(a) + ' planning committee'
+            for a in aliases
+        )
+        if has_meeting_word or bare_committee:
             return label
     return None
 
