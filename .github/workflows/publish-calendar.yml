@@ -33,7 +33,21 @@ jobs:
         with:
           python-version: '3.12'
       - name: Convert public events to iCalendar
-        run: python build_calendar.py
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Calendar generation attempt ${attempt} of 3"
+            if python build_calendar.py; then
+              echo "Calendar generation succeeded."
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::CouncilWare fetch failed; retrying in 60 seconds (TLS verification remains enabled)."
+              sleep 60
+            fi
+          done
+          echo "::error::Calendar generation failed after three attempts. Existing published calendar remains unchanged."
+          exit 1
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site
